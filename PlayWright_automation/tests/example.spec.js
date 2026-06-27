@@ -1,19 +1,52 @@
-// @ts-check
-import { test, expect } from '@playwright/test';
+const { expect } = require('@playwright/test');
 
-test('has title', async ({ page }) => {
-  await page.goto('https://playwright.dev/');
+class LoginPage {
 
-  // Expect a title "to contain" a substring.
-  await expect(page).toHaveTitle(/Playwright/);
-});
+    constructor(page) {
+        this.page = page;
 
-test('get started link', async ({ page }) => {
-  await page.goto('https://playwright.dev/');
+        this.username = page.locator('#username');
+        this.password = page.locator('#password');
 
-  // Click the get started link.
-  await page.getByRole('link', { name: 'Get started' }).click();
+        this.loginBtn = page.getByRole('button', {
+            name: 'Login'
+        });
 
-  // Expects page to have a heading with the name of Installation.
-  await expect(page.getByRole('heading', { name: 'Installation' })).toBeVisible();
-});
+        this.errorMsg = page.locator('.error-message');
+    }
+
+    async goto() {
+        await this.page.goto('https://example.com/login');
+    }
+
+    async login(user, pass) {
+
+        await this.username.fill(user);
+
+        await this.password.fill(pass);
+
+        await Promise.all([
+
+            this.page.waitForResponse(
+                response =>
+                    response.url().includes('/api/login')
+                    &&
+                    response.status() === 200
+            ),
+
+            this.loginBtn.click()
+
+        ]);
+    }
+
+    async verifyError() {
+
+        await expect(this.errorMsg)
+            .toHaveText(
+                'Invalid username or password'
+            );
+    }
+
+}
+
+module.exports = LoginPage;
